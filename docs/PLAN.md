@@ -1,7 +1,7 @@
 # AnonimoApp — Project Plan
 
 > **Status:** Planning. **No code written yet.** Do not start building until the owner says so.
-> **Last updated:** 2026-12-01
+> **Last updated:** 2026-12-01 (all non-Square questions resolved; ready for Phase 1)
 >
 > **For the next session:** read this whole file, then continue from
 > [§14 Open questions](#14-open-questions). Fold the answers into the relevant
@@ -56,7 +56,7 @@ Requirements that cut across everything: **scalable, easy to modify, multi-locat
 | App server | Uvicorn | |
 | Deploy | **Docker Compose** (app, db, caddy), `restart: unless-stopped` | Image versions pinned. The same app image moves to AWS/Azure later. |
 | Tests | pytest against a throwaway Postgres container | Priority: costing, unit conversion, Square import |
-| Remote access | Tailscale (proposed, Q-B2) | No router ports opened |
+| Remote access | Tailscale (decided) | No router ports opened |
 
 **API-first** means the HTML/JS pages call the same JSON endpoints that any future client (tablet app, other integrations) would use.
 
@@ -202,7 +202,7 @@ sale_lines                id, ticket_id, variant_id, qty, gross, discount, net, 
 sale_line_modifiers       sale_line_id, modifier_id, price_delta_snapshot, cost_delta_snapshot
 payments                  id, location_id, business_date, occurred_at, source, external_id,
                           method (cash|card|other), gross, discounts, tips, tax, net,
-                          fees (Q-F2), import_batch_id
+                          fees (pending Square samples, Q-F2), import_batch_id
 import_batches            id, location_id, source, report_type, date_from, date_to,
                           file_hash, attachment_id, row_count,
                           status (preview|committed|reverted), created_by, created_at
@@ -222,7 +222,7 @@ reconciliation_diffs      reconciliation_id, variant_id, modifier_id, app_qty, s
 - **One ticket per customer order.**
 - **Any user can comp**, choosing from the fixed reason list; "other" requires a note. **Staff drinks** use their own reason so they can be reported separately.
 - A **comp** uses up inventory, records $0 revenue, and records its menu value as a comp. **Comps are tracked only in the app** (they are not rung in Square), so comp tickets are left out of the app-vs-Square comparison.
-- Business day: **ends at 4 am local time** (proposed, Q-B3).
+- Business day: **ends at 4 am local time** (decided).
 
 ### 5.7 Finance
 ```
@@ -291,7 +291,7 @@ The backend checks **permissions**, never role names. Roles are just default per
 | Users and permissions | ❌ | ❌ | ✅ |
 
 - Each person has their own login: **username + PIN**.
-- PINs are 6 digits (proposed, Q-H1), hashed with argon2 and rate-limited. The account locks for 15 minutes after 5 failed attempts.
+- PINs are 6 digits, hashed with argon2 and rate-limited. The account locks for 15 minutes after 5 failed attempts.
 - Admin and managers also have a full password, required for sensitive actions (users, permissions, finance edits, reverting imports, unlocking days).
 - Employee sessions last one shift (~12 h, proposed). Logging someone out deletes their session row.
 
@@ -433,20 +433,6 @@ Keep these true from day one so the move is a redeploy, not a rewrite:
 - **Q-A5** Header row + 1–2 anonymized rows of each of the 3 Square reports. (Confirmed: they include time and transaction ID.) Do they also show payment method, tips and processing fees?
 - **Q-F2** Track Square processing fees as an expense (from the export, if present)? [yes]
 
-**Have a default: confirm or change**
-- **Q-A1** Will baristas log every sale as it happens, even in rushes? Or may they catch up a few minutes later with a quick-add? [log as it happens; quick-add allowed]
-- **Q-A8** Do baristas record cash/card and tips in the app, or is money left entirely to Square? [left to Square; app records comps only]
-- **Q-A10** Square import cadence: daily at close, or weekly? [daily]
-- **Q-A11** Should any reconciliation differences resolve automatically, or always need a person? [always a person]
-- **Q-A13** Keep CSV upload after the API is working? [yes, as manual fallback for gaps]
-- **Q-B2** Remote access for admin and managers from home via Tailscale? [yes]
-- **Q-B3** Business day cutoff at 4 am? [yes]
-- **Q-H1** PIN of 6 digits, account locks for 15 minutes after 5 wrong tries? [yes]
-- **Q-H2** Managers and admin also log in with username + PIN day to day, with their password required only for sensitive actions? [yes]
-- **Q-D2** Track batches and expiry for prepped items ("use by" warnings), or keep shelf life in docs only? [docs only for now]
-- **Q-F3** Cash drawer: count the drawer at close (starting float, expected vs counted cash)? [not for now]
-- **Q-G1** Primary key style: bigint or UUID? [UUID, safer for multi-location sync later]
-
 ## 15. Decision log
 
 | Date | Decision |
@@ -499,3 +485,6 @@ Keep these true from day one so the move is a redeploy, not a rewrite:
 | 2026-12-01 | Only admin publishes docs for now; managers write drafts |
 | 2026-12-01 | No read-and-sign acknowledgements |
 | 2026-12-01 | Menus uploaded as files now; generated menus later |
+| 2026-12-01 | Defaults accepted: live logging as sales happen (quick-add allowed); money/tips left to Square, app records comps; daily Square import; reconciliation diffs always resolved by a person; keep CSV upload after API works |
+| 2026-12-01 | Defaults accepted: Tailscale remote access for admin/managers; business day ends 4 am; 6-digit PIN, 15-min lockout after 5 tries; managers/admin use PIN daily + password for sensitive actions |
+| 2026-12-01 | Defaults accepted: no batch/expiry tracking (shelf life in docs); no cash drawer count; UUID primary keys |
